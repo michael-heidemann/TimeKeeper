@@ -1,0 +1,13 @@
+.vs/
+*.vsidx
+bin/
+obj/
+publish/
+artifacts/
+TestResults/
+*.user
+*.suo
+*.nupkg
+*.db
+*.db-shm
+*.db-wal
