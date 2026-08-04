@@ -35,7 +35,7 @@ Current-user certificate:
 
 ```powershell
 .\build-installer.ps1 `
-    -Version 1.1.0 `
+    -Version 1.2.0 `
     -CertificateThumbprint "PASTE_40_CHARACTER_THUMBPRINT" `
     -CertificateStoreLocation CurrentUser `
     -TimestampUrl "PASTE_YOUR_CA_RFC3161_TIMESTAMP_URL"
@@ -45,7 +45,7 @@ Local-machine certificate:
 
 ```powershell
 .\build-installer.ps1 `
-    -Version 1.1.0 `
+    -Version 1.2.0 `
     -CertificateThumbprint "PASTE_40_CHARACTER_THUMBPRINT" `
     -CertificateStoreLocation LocalMachine `
     -TimestampUrl "PASTE_YOUR_CA_RFC3161_TIMESTAMP_URL"
@@ -58,12 +58,12 @@ When signing is enabled, the build script signs and verifies:
 - `artifacts\publish\win-x86\TimeKeeper.exe`
 - `artifacts\publish\win-x64\TimeKeeper.exe`
 - the Inno Setup uninstaller generated inside the setup package
-- `artifacts\installer\TimeKeeper-Setup-1.1.0-Windows.exe`
+- `artifacts\installer\TimeKeeper-Setup-1.2.0-Windows.exe`
 
 ## Verify a completed installer
 
 ```powershell
-Get-AuthenticodeSignature ".\artifacts\installer\TimeKeeper-Setup-1.1.0-Windows.exe" |
+Get-AuthenticodeSignature ".\artifacts\installer\TimeKeeper-Setup-1.2.0-Windows.exe" |
     Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 

@@ -1,5 +1,3 @@
-using ClosedXML.Excel;
-
 namespace TimeKeeper;
 
 internal sealed class AdminForm : Form
@@ -38,7 +36,7 @@ internal sealed class AdminForm : Form
     {
         var tab = new TabPage("Reports");
         var run = Button("Run Report", (_, _) => LoadReport(true));
-        var export = Button("Export Excel", (_, _) => ExportExcel());
+        var export = Button("Export Report", (_, _) => ExportReport());
         var controls = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 54, Padding = new Padding(8) };
         controls.Controls.AddRange([new Label { Text = "Start:", AutoSize = true, Margin = new Padding(3, 8, 2, 0) }, _start,
             new Label { Text = "End:", AutoSize = true, Margin = new Padding(15, 8, 2, 0) }, _end, run, export]);
@@ -125,140 +123,31 @@ internal sealed class AdminForm : Form
         }
     }
 
-    private void ExportExcel()
+    private void ExportReport()
     {
         // Always rerun the report so the export matches the selected dates and latest completed shifts.
         if (!LoadReport(true)) return;
 
         using var dialog = new SaveFileDialog
         {
-            Filter = "Excel workbooks (*.xlsx)|*.xlsx",
-            DefaultExt = "xlsx",
+            Filter = "Excel 97-2003 workbooks (*.xls)|*.xls|Excel workbooks (*.xlsx)|*.xlsx|CSV files (*.csv)|*.csv",
+            FilterIndex = 1,
+            DefaultExt = "xls",
             AddExtension = true,
             OverwritePrompt = true,
-            FileName = $"TimeKeeper_{_start.Value:yyyyMMdd}_{_end.Value:yyyyMMdd}.xlsx"
+            FileName = $"TimeKeeper_{_start.Value:yyyyMMdd}_{_end.Value:yyyyMMdd}",
+            Title = "Export TimeKeeper Report"
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
 
         try
         {
-            using var workbook = new XLWorkbook();
-            var worksheet = workbook.Worksheets.Add("Time Report");
-
-            worksheet.Cell(1, 1).Value = "Employee Time Report";
-            var titleRange = worksheet.Range(1, 1, 1, 5);
-            titleRange.Merge();
-            titleRange.Style.Font.Bold = true;
-            titleRange.Style.Font.FontSize = 16;
-            titleRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-
-            worksheet.Cell(2, 1).Value =
-                $"Report Period: {_start.Value:MMMM d, yyyy} through {_end.Value:MMMM d, yyyy}";
-            var periodRange = worksheet.Range(2, 1, 2, 5);
-            periodRange.Merge();
-            periodRange.Style.Font.Italic = true;
-            periodRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-
-            const int detailHeaderRow = 4;
-            string[] detailHeaders = ["Employee ID", "Employee Name", "Clock In", "Clock Out", "Hours"];
-            for (var column = 1; column <= detailHeaders.Length; column++)
-                worksheet.Cell(detailHeaderRow, column).Value = detailHeaders[column - 1];
-
-            var currentRow = detailHeaderRow + 1;
-            foreach (var row in _reportRows)
-            {
-                worksheet.Cell(currentRow, 1).Value = row.EmployeeNumber;
-                worksheet.Cell(currentRow, 1).Style.NumberFormat.Format = "@";
-                worksheet.Cell(currentRow, 2).Value = SafeSpreadsheetText(row.EmployeeName);
-                worksheet.Cell(currentRow, 3).Value = row.ClockInLocal;
-                worksheet.Cell(currentRow, 4).Value = row.ClockOutLocal;
-                worksheet.Cell(currentRow, 5).Value = (double)row.Hours;
-                currentRow++;
-            }
-
-            var detailLastRow = currentRow - 1;
-            var detailRange = worksheet.Range(detailHeaderRow, 1, detailLastRow, 5);
-            ApplyTableStyle(detailRange, worksheet.Range(detailHeaderRow, 1, detailHeaderRow, 5));
-            worksheet.Range(detailHeaderRow + 1, 3, detailLastRow, 4)
-                .Style.NumberFormat.Format = "m/d/yyyy h:mm AM/PM";
-            worksheet.Range(detailHeaderRow + 1, 5, detailLastRow, 5)
-                .Style.NumberFormat.Format = "0.00";
-
-            var summaryTitleRow = detailLastRow + 3;
-            worksheet.Cell(summaryTitleRow, 1).Value = "Total Hours by Employee";
-            var summaryTitleRange = worksheet.Range(summaryTitleRow, 1, summaryTitleRow, 3);
-            summaryTitleRange.Merge();
-            summaryTitleRange.Style.Font.Bold = true;
-            summaryTitleRange.Style.Font.FontSize = 13;
-
-            var summaryHeaderRow = summaryTitleRow + 1;
-            string[] summaryHeaders = ["Employee ID", "Employee Name", "Total Hours"];
-            for (var column = 1; column <= summaryHeaders.Length; column++)
-                worksheet.Cell(summaryHeaderRow, column).Value = summaryHeaders[column - 1];
-
-            currentRow = summaryHeaderRow + 1;
-            foreach (var group in _reportRows
-                         .GroupBy(r => new { r.EmployeeNumber, r.EmployeeName })
-                         .OrderBy(g => int.Parse(g.Key.EmployeeNumber)))
-            {
-                worksheet.Cell(currentRow, 1).Value = group.Key.EmployeeNumber;
-                worksheet.Cell(currentRow, 1).Style.NumberFormat.Format = "@";
-                worksheet.Cell(currentRow, 2).Value = SafeSpreadsheetText(group.Key.EmployeeName);
-                worksheet.Cell(currentRow, 3).Value = (double)group.Sum(r => r.Hours);
-                currentRow++;
-            }
-
-            var summaryLastRow = currentRow - 1;
-            var summaryRange = worksheet.Range(summaryHeaderRow, 1, summaryLastRow, 3);
-            ApplyTableStyle(summaryRange, worksheet.Range(summaryHeaderRow, 1, summaryHeaderRow, 3));
-            worksheet.Range(summaryHeaderRow + 1, 3, summaryLastRow, 3)
-                .Style.NumberFormat.Format = "0.00";
-
-            worksheet.Columns(1, 5).AdjustToContents();
-            for (var column = 1; column <= 5; column++)
-            {
-                var reportColumn = worksheet.Column(column);
-                reportColumn.Width = Math.Min(reportColumn.Width + 2, 38);
-            }
-
-            worksheet.SheetView.FreezeRows(detailHeaderRow);
-            worksheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
-            worksheet.PageSetup.FitToPages(1, 0);
-            worksheet.PageSetup.SetRowsToRepeatAtTop(detailHeaderRow, detailHeaderRow);
-            worksheet.PageSetup.Margins.Top = 0.5;
-            worksheet.PageSetup.Margins.Bottom = 0.5;
-            worksheet.PageSetup.Margins.Left = 0.35;
-            worksheet.PageSetup.Margins.Right = 0.35;
-            worksheet.PageSetup.PrintAreas.Add($"A1:E{summaryLastRow}");
-            worksheet.PageSetup.Footer.Center.AddText("Page ", XLHFOccurrence.AllPages);
-            worksheet.PageSetup.Footer.Center.AddText(XLHFPredefinedText.PageNumber, XLHFOccurrence.AllPages);
-            worksheet.PageSetup.Footer.Center.AddText(" of ", XLHFOccurrence.AllPages);
-            worksheet.PageSetup.Footer.Center.AddText(XLHFPredefinedText.NumberOfPages, XLHFOccurrence.AllPages);
-
-            workbook.SaveAs(dialog.FileName);
-            MessageBox.Show($"Excel report exported successfully.\n\n{dialog.FileName}", "Export Complete",
+            var format = ReportExporter.GetFormat(dialog.FileName);
+            ReportExporter.Export(dialog.FileName, _reportRows, _start.Value.Date, _end.Value.Date);
+            MessageBox.Show($"{ReportExporter.GetFormatDescription(format)} exported successfully.\n\n{dialog.FileName}", "Export Complete",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex) { ShowError(ex); }
-    }
-
-    private static void ApplyTableStyle(IXLRange tableRange, IXLRange headerRange)
-    {
-        tableRange.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
-        tableRange.Style.Border.InsideBorderColor = XLColor.Black;
-        tableRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
-        tableRange.Style.Border.OutsideBorderColor = XLColor.Black;
-
-        headerRange.Style.Font.Bold = true;
-        headerRange.Style.Font.FontColor = XLColor.White;
-        headerRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#1E64B4");
-        headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-    }
-
-    private static string SafeSpreadsheetText(string value)
-    {
-        // Prevent Excel from interpreting user-controlled names as formulas.
-        return value.Length > 0 && "=+-@".Contains(value[0]) ? "'" + value : value;
     }
     private static Button Button(string text, EventHandler click) { var button = new Button { Text = text, AutoSize = true, Height = 32 }; button.Click += click; return button; }
     private static DataGridView Grid() => new() { ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false, RowHeadersVisible = false };

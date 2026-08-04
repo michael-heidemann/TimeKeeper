@@ -1,7 +1,7 @@
 TIMEKEEPER EMPLOYEE TIME CLOCK
 ==============================
 
-Version 1.1.0
+Version 1.2.0
 
 OVERVIEW
 --------
@@ -14,8 +14,9 @@ SYSTEM REQUIREMENTS
 -------------------
 - 32-bit or 64-bit Windows 10 or Windows 11
 - Approximately 250 MB of available disk space
-- Microsoft Excel or another compatible spreadsheet application is needed to
-  open and print exported .xlsx reports
+- Microsoft Excel or another compatible spreadsheet application is needed only
+  to open and print exported reports
+- Excel 97-2003 .xls is the default report format for older Office versions
 - No separate .NET or SQLite installation is required
 
 INSTALLATION
@@ -59,12 +60,16 @@ ADMINISTRATOR REPORTING
 3. Select the start and end dates.
 4. Select Run Report.
 5. Review the completed shifts and calculated hours.
-6. Select Export Excel and choose a secure save location.
+6. Select Export Report and choose a secure save location.
+7. Keep the default Excel 97-2003 (*.xls) format for older Office versions.
+   Select .xlsx for Excel 2007 or newer, or .csv as a basic compatibility
+   fallback if the computer still cannot open either workbook format.
 
-Export Excel automatically refreshes the report using the selected dates before
-creating the workbook. The workbook includes completed-shift details, total
-hours by employee, preserved leading zeros in employee IDs, print formatting,
-and page numbering.
+Export Report automatically refreshes the report using the selected dates before
+creating the file. Both .xls and .xlsx workbooks include completed-shift details,
+total hours by employee, preserved leading zeros in employee IDs, print
+formatting, and page numbering. CSV contains the same report data and totals but
+does not support workbook formatting or print layout.
 
 Only completed shifts appear in reports. A shift is not included until the
 employee clocks out.

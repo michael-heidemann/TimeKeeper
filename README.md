@@ -32,7 +32,8 @@ The project uses `Microsoft.Data.Sqlite.Core` with `SQLitePCLRaw.bundle_e_sqlite
 - Create, activate, or deactivate employees.
 - Reset employee passwords.
 - Select a report start and end date.
-- Export formatted Excel workbooks containing completed shifts and per-employee totals.
+- Export formatted Excel 97-2003 (`.xls`) or modern Excel (`.xlsx`) workbooks containing completed shifts and per-employee totals.
+- Export CSV reports as a maximum-compatibility fallback.
 
 Employee deletion is implemented as deactivation so historical time records remain valid. Employee numbers are never reused.
 
@@ -50,7 +51,7 @@ Back up the database regularly while the application is closed.
 
 ## Build the Windows installer (recommended)
 
-The universal installer contains separate self-contained x86 and x64 builds, including the appropriate .NET 10 runtime. The destination computer does **not** need .NET 10, the .NET Framework, Visual Studio, or SQLite installed. Excel or another compatible spreadsheet application is needed only to open and print exported `.xlsx` reports.
+The universal installer contains separate self-contained x86 and x64 builds, including the appropriate .NET 10 runtime. The destination computer does **not** need .NET 10, the .NET Framework, Visual Studio, SQLite, or Microsoft Office installed to run TimeKeeper or create reports. A spreadsheet application is needed only to open and print an exported report. Excel 97-2003 `.xls` is the default for older Office installations; `.xlsx` and `.csv` remain available.
 
 ### Build-computer requirements
 
@@ -64,12 +65,12 @@ Open PowerShell in the project folder and run:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\build-installer.ps1 -Version 1.1.0
+.\build-installer.ps1 -Version 1.2.0
 ```
 
 The completed installer is written to:
 
-`artifacts\installer\TimeKeeper-Setup-1.1.0-Windows.exe`
+`artifacts\installer\TimeKeeper-Setup-1.2.0-Windows.exe`
 
 The installer includes `USER_README.txt` and creates a **TimeKeeper User Guide** Start Menu shortcut. See `CODE_SIGNING.md` for optional Authenticode signing instructions. Supplying a trusted certificate thumbprint to `build-installer.ps1` signs both application architectures, Setup, and the generated uninstaller.
 

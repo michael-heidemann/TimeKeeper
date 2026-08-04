@@ -8,7 +8,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>TimeKeeper</AssemblyName>
     <RootNamespace>TimeKeeper</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>TimeKeeper</Authors>
     <Product>TimeKeeper Employee Time Clock</Product>
   </PropertyGroup>
@@ -16,5 +16,6 @@
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.4" />
     <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="NPOI" Version="2.7.6" />
   </ItemGroup>
 </Project>
